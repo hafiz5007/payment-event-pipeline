@@ -1,5 +1,9 @@
 # payment-event-pipeline
 
+> 🚧 **Work in Progress** — Active development, not yet feature-complete.
+> See [`DEVELOPMENT_PLAN.md`](./DEVELOPMENT_PLAN.md) for phased roadmap and current status.
+> This is a portfolio-grade reference implementation being built in the open — each commit represents a deliberate step forward.
+
 **Event-driven payment processing reference implementation using Spring Boot, Kotlin, and Apache Kafka.**
 
 A portfolio-grade project demonstrating modern asynchronous payment architecture patterns used in regulated UK fintech. Payment events published to Kafka; downstream consumers react independently (notifications, future: fraud check, reconciliation, audit log).
@@ -135,12 +139,87 @@ http://localhost:8080/actuator/prometheus
 ## 📊 Phase Status
 
 - [x] **Phase 0** — Project scaffolding
-- [ ] **Phase 1** — REST API + Client framework
+- [x] **Phase 1** — REST API + Client framework (skeletons — business logic TODO)
 - [ ] **Phase 2** — Kafka producer
 - [ ] **Phase 3** — Notification consumer
 - [ ] **Phase 4** — Testcontainers integration test
 - [ ] **Phase 5** — Observability + resilience (optional)
-- [ ] **Phase 6** — Documentation polish
+- [ ] **Phase 6** — CI/CD pipeline + Documentation polish
+
+## 📡 API Endpoints
+
+### POST /api/v1/payments
+
+Create a new payment.
+
+**Request:**
+```json
+{
+  "amount": 100.00,
+  "currency": "GBP",
+  "fromAccount": "ACC-001",
+  "toAccount": "ACC-002",
+  "reference": "Test payment"
+}
+```
+
+**Response (201 Created):**
+```json
+{
+  "paymentId": "6b83295c-8172-4016-925e-0e9ba40dde16",
+  "status": "ACCEPTED",
+  "amount": 100.00,
+  "currency": "GBP",
+  "fromAccount": "ACC-001",
+  "toAccount": "ACC-002",
+  "reference": "Test payment",
+  "createdAt": "2026-11-29T10:30:00Z"
+}
+```
+
+**Error Response (400 Bad Request — RFC 7807 Problem Details):**
+```json
+{
+  "type": "https://api.shardar.com/problems/validation-error",
+  "title": "Validation Error",
+  "status": 400,
+  "detail": "One or more fields failed validation",
+  "errors": {
+    "amount": "amount must be greater than zero",
+    "fromAccount": "fromAccount is required"
+  }
+}
+```
+
+### Try it with curl
+
+```bash
+# Happy path
+curl -X POST http://localhost:8080/api/v1/payments \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 100.00,
+    "currency": "GBP",
+    "fromAccount": "ACC-001",
+    "toAccount": "ACC-002",
+    "reference": "Test payment"
+  }'
+
+# Validation error — negative amount
+curl -X POST http://localhost:8080/api/v1/payments \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": -50.00,
+    "currency": "GBP",
+    "fromAccount": "ACC-001",
+    "toAccount": "ACC-002"
+  }'
+
+# Validation error — missing required fields
+curl -X POST http://localhost:8080/api/v1/payments \
+  -H "Content-Type: application/json" \
+  -d '{"amount": 100.00}'
+```
 
 See [`DEVELOPMENT_PLAN.md`](./DEVELOPMENT_PLAN.md) for details.
 
