@@ -1,0 +1,24 @@
+# Test-profile overrides.
+# Activated via @ActiveProfiles("test") on integration test classes.
+#
+# Most Kafka properties come from AbstractKafkaIntegrationTest's @ServiceConnection
+# — Testcontainers auto-binds the ephemeral broker URL to spring.kafka.bootstrap-servers.
+# This file is for anything NOT auto-configured.
+
+spring:
+  kafka:
+    consumer:
+      # Random group-id per test run prevents cross-test offset interference.
+      # TODO (your call): if you want deterministic tests, remove this and use .RANDOM in test code.
+      group-id: it-${random.uuid}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+logging:
+  level:
+    com.shardar.paymentpipeline: DEBUG
+    org.apache.kafka: WARN
+    org.springframework.kafka: INFO
+    # Suppress noisy Testcontainers startup logs — flip to INFO when debugging
+    org.testcontainers: WARN
+    com.github.dockerjava: WARN

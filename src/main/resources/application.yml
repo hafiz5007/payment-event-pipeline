@@ -44,14 +44,22 @@ management:
   endpoint:
     health:
       show-details: when-authorized
+      probes:
+        enabled: true
+  health:
+    kafka:
+      enabled: true    # Kafka health auto-configured by spring-kafka
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true      # histogram for p50/p95/p99 on HTTP endpoints
 
+# NOTE: logging pattern defined in logback-spring.xml so MDC correlationId renders.
+# Levels still configurable here for runtime tweaks without rebuild.
 logging:
   level:
     com.shardar.paymentpipeline: DEBUG
     org.springframework.kafka: INFO
     org.apache.kafka: WARN
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

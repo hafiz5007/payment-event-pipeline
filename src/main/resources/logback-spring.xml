@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback configuration for payment-event-pipeline.
+
+  Key feature: the %X{correlationId:-} token renders the SLF4J MDC value set by
+  CorrelationIdFilter (HTTP) and NotificationConsumer (Kafka header). This ties
+  every log line to a single request across the full pipeline.
+
+  Example log output:
+    2026-12-05 10:30:15.123  INFO [tomcat-handler-1] [c1f3a9b2] c.s.p.a.PaymentController - Received POST /api/v1/payments
+    2026-12-05 10:30:15.145  INFO [tomcat-handler-1] [c1f3a9b2] c.s.p.k.PaymentEventProducer - Published paymentId=...
+    2026-12-05 10:30:15.201  INFO [kafka-listener-1] [c1f3a9b2] c.s.p.k.NotificationConsumer - Received event paymentId=...
+    2026-12-05 10:30:15.218  INFO [kafka-listener-1] [c1f3a9b2] c.s.p.k.NotificationConsumer - NOTIFY: ...
+
+  The [c1f3a9b2] prefix is the same across all 4 lines — easy to grep / correlate.
+
+  TODO (your call) — for JSON logging:
+    1. Add dependency: implementation("net.logstash.logback:logstash-logback-encoder:7.4")
+    2. Replace PatternLayoutEncoder below with LogstashEncoder
+    3. Each log line becomes a JSON object with correlationId as a top-level field
+    JSON is required for ELK / Loki / Splunk ingestion.
+-->
+<configuration>
+
+    <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="payment-event-pipeline"/>
+
+    <!-- Standard console appender with correlation ID in pattern -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{correlationId:-}] %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Reduce noise from framework internals -->
+    <logger name="org.apache.kafka" level="WARN"/>
+    <logger name="org.springframework.kafka" level="INFO"/>
+    <logger name="com.shardar.paymentpipeline" level="DEBUG"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+</configuration>
